@@ -1,4 +1,9 @@
-# NeuroTabular
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lucalullo/neuro-tabular/main/docs/assets/branding/logo-dark.svg">
+    <img alt="NeuroTabular" src="https://raw.githubusercontent.com/lucalullo/neuro-tabular/main/docs/assets/branding/logo.png" width="420">
+  </picture>
+</h1>
 
 [![PyPI version](https://img.shields.io/pypi/v/neurotabular)](https://pypi.org/project/neurotabular/)
 
