@@ -111,3 +111,5 @@ NeuroTabular is created by Luca Lullo. Its original components are released unde
 ## Author
 
 Created by [Luca Lullo](https://github.com/lucalullo).
+
+[Portfolio](https://www.lucalullo.dev/) · [Kaggle](https://www.kaggle.com/lucalullo) · [GitHub](https://github.com/lucalullo)
