@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.2.0]
+
+- Correct regression scores for constant and nearly constant effective targets.
+  Preserve small absolute errors in regression permutation importance.
+- Avoid redundant numerical feature selection and temporary conversion buffers.
+  Preserve the output dtype and ownership for single-batch predictions.
+
+- Inspect fitted models with `neurotabular.inspection.permutation_importance`
+  and `neurotabular.inspection.explain`, including grouped features and an
+  explicit reference for local effects.
+- Limit temporary normalization buffers during CPU regression prediction with
+  `neurotabular.memory.predict_bounded`. Standard prediction stays unchanged.
+- Require Python 3.11 or later.
+- Improve regression scoring on extreme numerical scales.
+- Preserve the estimator API and optional internal cross-validation.
+
 ## [2.1.0]
 
 ### Regression

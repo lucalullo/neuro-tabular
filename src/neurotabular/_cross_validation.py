@@ -24,6 +24,8 @@ from sklearn.model_selection import (
     train_test_split,
 )
 
+from ._regression_metrics import cv_regression_score, cv_score_statistics
+
 
 @dataclass(frozen=True)
 class Fold:
@@ -225,35 +227,6 @@ def make_plan(model, X, y, sample_weight=None, groups=None):
     )
 
 
-def _regression_score(target, prediction, weight, metric):
-    magnitude = max(
-        float(np.abs(target).max()),
-        float(np.abs(prediction).max()),
-        np.finfo(float).tiny,
-    )
-    y, p = target / magnitude, prediction / magnitude
-    squared = float(np.average((y - p) ** 2, weights=weight))
-    if metric in {"loss", "rmse"}:
-        score = np.sqrt(squared) * magnitude
-        name = "rmse_original_units"
-    elif metric == "mae":
-        score = np.average(np.abs(y - p), weights=weight) * magnitude
-        name = "mae_original_units"
-    else:
-        denominator = float(
-            np.average((y - np.average(y, weights=weight)) ** 2, weights=weight)
-        )
-        score = (
-            (1.0 if squared == 0 else 0.0)
-            if denominator == 0
-            else 1 - squared / denominator
-        )
-        name = "r2"
-    if not np.isfinite(score):
-        raise ValueError("CV metric cannot be represented as finite float64.")
-    return name, float(score)
-
-
 def score_fold(model, X, y, sample_weight=None):
     """One OOF API call, after checkpoint selection is complete."""
     weight = (
@@ -262,7 +235,7 @@ def score_fold(model, X, y, sample_weight=None):
         else model._normalize_weight(sample_weight, name="CV score weight")
     )
     if model._task_.name == "regression":
-        return _regression_score(y, model.predict(X), weight, model.eval_metric)
+        return cv_regression_score(y, model.predict(X), weight, model.eval_metric)
     probability = model.predict_proba(X)
     if model.eval_metric == "loss":
         return "nll", float(
@@ -342,14 +315,18 @@ def fit_internal_cv(model, X, y, sample_weight=None, groups=None):
     model.n_ignored_samples_ = plan.original_rows - len(plan.X)
     model.n_effective_samples_ = len(plan.X)
     scores = np.array([row["score"] for row in results], dtype=float)
+    if model._task_.name == "regression":
+        mean, standard_deviation = cv_score_statistics(scores)
+    else:
+        mean, standard_deviation = float(scores.mean()), float(scores.std(ddof=1))
     model.cv_results_ = {
         "n_splits": int(cv_value),
         "metric": metric,
         "direction": "maximize"
         if metric in {"accuracy", "roc_auc", "r2"}
         else "minimize",
-        "mean": float(scores.mean()),
-        "std": float(scores.std(ddof=1)),
+        "mean": mean,
+        "std": standard_deviation,
         "folds": tuple(results),
         "split_sha256": plan.signature,
         "scope": "TRAIN_only_OOF_diagnostic_not_independent_confirmation",

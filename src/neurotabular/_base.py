@@ -582,11 +582,9 @@ class _BaseNeuroTabularEstimator(BaseEstimator):
     def _prepare_weighted_eval_set(
         self, eval_set: object, eval_sample_weight: object
     ) -> tuple[tuple[pd.DataFrame, np.ndarray], np.ndarray]:
-        """Private prototype: positive-weight external rows, before preprocessing.
+        """Filter external validation rows by weight before preprocessing.
 
-        Class weights never enter this validation objective. This optional path
-        does not fit an extra model or change the optimizer. The normal public
-        release does not contain this prototype.
+        Class weights do not enter the validation objective.
         """
         if eval_set is None:
             raise ValueError("eval_sample_weight requires an explicit eval_set.")

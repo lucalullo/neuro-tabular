@@ -1,4 +1,4 @@
-# NeuroTabular 2.1.0 usage guide
+# NeuroTabular usage guide
 
 ## Minimal binary classification
 
@@ -84,12 +84,10 @@ local wheelhouse. Install from that directory with the Python environment you
 intend to use.
 
 ```bash
-python -m pip install --no-index --find-links ./wheelhouse neurotabular==2.1.0
+python -m pip install --no-index --find-links ./wheelhouse neurotabular
 ```
 
-Training and prediction can then run locally, without mandatory pretrained
-weights or remote inference services. Formal end-to-end no-network
-certification remains incomplete; see the [support scope](policies/SUPPORT_SCOPE.md).
+Training and prediction can then run locally.
 
 ## Persistence
 
@@ -148,21 +146,7 @@ model.fit(X_train, y_train, eval_set=(X_valid, y_valid))
 
 With external validation, preprocessing is fitted on positive-weight `X_train` rows and
 never on `X_valid`. Both target classes must be present in validation when
-`eval_metric="roc_auc"`. To weight the external validation objective and checkpoint
-selection, supply `eval_sample_weight=valid_weights` with the explicit
-`eval_set` and `cv=None`.
-
-For optional internal K-fold diagnostics, instead use:
-
-```python
-model = NeuroTabularClassifier(cv=3).fit(X_train, y_train)
-print(model.cv_results_)
-```
-
-This runs four training passes (eight with `full_data_refit=True`) and retains
-one final network. It does not tune the recipe or guarantee better accuracy.
-Use `groups=...` for declared grouped internal CV; see the
-[internal CV guide](INTERNAL_CV.md).
+`eval_metric="roc_auc"`.
 
 ## Missing numerical values
 
@@ -369,8 +353,7 @@ where applicable.
 
 ### Inspecting a fitted model
 
-Version 1.0.0 includes a compact schema snapshot; the published v0.3.1
-tag and its saved models do not yet expose it:
+NeuroTabular 2.2.0 records the input schema when fitting succeeds:
 
 ```python
 import pandas as pd
@@ -385,9 +368,9 @@ Schema counts are learned only from the final training partition. They include
 rare categories but exclude missing, validation-only and declared-but-unobserved
 values. They describe the final encoder after optional full-data refit; history
 describes the earlier validation fit. Treat the snapshot as read-only.
-History and device diagnostics already existed before P37; no new metric,
-prediction tensor or training pass is introduced. See the
-[API schema contract](API.md#unreleased-p37-fitted-schema-diagnostic).
+Reading history and device diagnostics requires no extra predictions or
+training. See the
+[API schema contract](API.md#optional-fitted-schema-diagnostic).
 
 ### Keeping the prediction schema
 
@@ -436,17 +419,15 @@ python examples/mixed_dataframe_workflow.py --task regression --device cpu --out
 
 `--device auto` uses the existing checked selection/fallback path. On a machine
 with supported NVIDIA hardware and a CUDA-enabled PyTorch runtime,
-`--device cuda` explicitly requests CUDA and raises if unavailable. P39 was
-validated on CPU; the local AMD adapter and CPU Torch do not validate physical
-CUDA. No CUDA equivalence or memory claim follows from this example.
+`--device cuda` explicitly requests CUDA and raises if unavailable. This example was checked on CPU. No CUDA equivalence or memory claim follows from this example.
 
 With `--output-dir`, the example saves joblib and an optional human-readable
 metadata sidecar, loads the trusted local artifact and checks identical CPU
-predictions in the same runtime. P39 separately tests fresh-process pickle and
+predictions in the same runtime. Separate tests cover fresh-process pickle and
 joblib with rare, missing, unseen and declared-but-unobserved categories for all
 three tasks. Cross-version and device migration remain unsupported guarantees.
 Pin the full environment and keep original export metadata with the artifact;
-P40 additionally records private version-at-fit provenance; older artifacts
+The estimator also records the package version at fit time; older artifacts
 without it remain unknown. Never load untrusted
 pickle/joblib files.
 
@@ -480,14 +461,13 @@ Use the same pinned CPU runtime/source build for supported round-trips.
 Patch upgrades are best effort; minor/major, dependency and device migrations
 need explicit validation. Keep a trusted probe frame and original outputs with
 environment/source hashes. Public 0.3.1 artifacts lack the later input_schema_
-and P40 internal version metadata; loading does not fabricate them. Refit under
+and internal version metadata; loading does not fabricate them. Refit under
 new code only when intended, with original training data.
 
 Schema failures raise existing standard exceptions; ordinary column reordering,
 missing-value handling and unseen feature categories do not warn. Explicit CUDA
 fails if unavailable; auto compatibility failure warns with a recorded fallback.
-No current parameter is deprecated, and P40's tested internal FutureWarning
-helper is dormant. Physical NVIDIA CUDA validation remains optional and pending.
+No current parameter is deprecated. Physical NVIDIA CUDA validation remains optional and pending.
 
 ## Reporting and recovering from mistakes
 
@@ -500,13 +480,12 @@ personal paths. Do not upload private frames, model files, tokens or full
 environment-variable listings.
 
 
-## Canonical maintenance and stable scope
+## Compatibility and support
 
-Current behavior above is unchanged. See [the policy index](policies/README.md),
-[1.0 API boundary](API_BOUNDARY.md) and [support scope](policies/SUPPORT_SCOPE.md).
-The reviewed boundary is the stable 1.0 public contract; experimental
-routing/schema/timing/optional mechanisms remain explicitly bounded outside that
-guarantee.
+See the [API boundary](API_BOUNDARY.md), [policy index](policies/README.md)
+and [support scope](policies/SUPPORT_SCOPE.md). The optional inspection and
+bounded regression functions are experimental. Use the ordinary estimator
+methods for the stable prediction interface.
 
 ## Target validation contract
 
@@ -515,3 +494,74 @@ Fractional continuous targets and missing/non-finite numeric labels raise
 ValueError consistently in fit, eval_set and score. Regression keeps finite real
 single-output targets. See [target contract](TARGET_CONTRACT.md), including the
 existing zero-weight row and validation-class rules.
+
+## Model inspection
+
+Import these functions only when you need diagnostics. Both take a fitted estimator
+and a DataFrame with the original columns. Use validation data for exploration.
+Choosing features or reference points on the final test set can bias evaluation.
+
+```python
+from neurotabular.inspection import permutation_importance, explain
+
+# X_valid and y_valid are aligned, unseen validation rows.
+ranking = permutation_importance(model, X_valid, y_valid, repeats=5, random_state=7)
+print(ranking[["importance", "std"]])
+print(ranking.attrs["metric"], ranking.attrs["baseline_loss"])
+
+# Choose a meaningful training row as the reference.
+selected = {"label": model.classes_[1]} if hasattr(model, "classes_") else {}
+detail = explain(model, X_valid.iloc[:1], baseline=X_train.iloc[[0]], **selected)
+print(detail["contributions"].iloc[0].sort_values())
+print(detail["baseline"], detail["prediction"], detail["residual"])
+```
+
+Permutation importance estimates how much validation loss increases when
+a feature is shuffled across rows. The loss is natural-log loss (true class probability floored at float64 epsilon) for classification
+and mean absolute error in target units for regression. Negative values are possible.
+The standard deviation measures variation across shuffles of the same sample.
+Use exchangeable rows. Related features can mask one another. For example,
+pass `groups={"location": ["city", "region"]}` to shuffle those columns together
+and leave other columns fixed. Each repeat calls the predictor once per group,
+in addition to one overall reference call.
+
+For local explanations, choose a fixed class from `classes_`. Binary classification
+defaults to the second class. Multiclass requires an explicit label. For regression,
+omit the label. Positive contributions increase the chosen probability or target
+value relative to the reference. Each row satisfies, up to rounding:
+
+```python
+reconstructed = (
+    detail["baseline"] + detail["contributions"].sum(axis=1) + detail["residual"]
+)
+```
+
+Integrated gradients follow a straight path between the two encoded rows.
+Embeddings, missing indicators and frequency channels are attributed to the
+corresponding original columns. Intermediate points need not represent real
+records. Changing the reference can change every contribution. These are model
+effects, not causal estimates. Use a fitted CPU estimator in evaluation mode,
+outside PyTorch inference mode. This is a gradient calculation and can be much
+more expensive than prediction. Start with one row.
+
+The routine checks the absolute residual and the sum of absolute changes between
+a fine and a half-sized grid (`grid_drift`). Two consecutive grids must pass.
+Limits are 0.005 and 0.02 in probability units, respectively. For regression,
+multiply both by the larger of one and the fitted target scale. The result gives
+the accepted number of intervals for each row. An `ArithmeticError` reports
+unstable positions if convergence fails by 2,048 intervals. These checks detect
+some integration errors without certifying each attribution.
+
+## Regression prediction with bounded work buffers
+
+```python
+from neurotabular.memory import predict_bounded
+
+values = predict_bounded(regressor, X_valid)
+```
+
+Use this option for large, dense numerical CPU inputs when peak memory matters.
+It limits the size of temporary arrays used for normalization. The input, transformed
+features and predictions still grow with row count. The native path handles small
+tables, mixed schemas, unsupported dtypes and other devices. The method makes no
+latency guarantee. The usual `regressor.predict(X)` keeps its default behavior.

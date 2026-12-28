@@ -12,6 +12,8 @@ from sklearn.base import RegressorMixin
 from sklearn.utils.validation import check_is_fitted
 
 from ._base import _BaseNeuroTabularEstimator
+from ._regression_memory import native_prediction_scope
+from ._regression_metrics import public_r2
 from .network import TabularNetwork
 from .tasks import TaskSpec
 
@@ -34,7 +36,7 @@ class NeuroTabularRegressor(RegressorMixin, _BaseNeuroTabularEstimator):
         check_is_fitted(self, ["_model_", "_preprocessor_"])
         X = self._validate_X(X, fitting=False)
         y = self._numeric_target(y, len(X), "score y")
-        return super().score(X, y, sample_weight=sample_weight)
+        return public_r2(y, self.predict(X), sample_weight)
 
     def __init__(
         self,
@@ -172,7 +174,8 @@ class NeuroTabularRegressor(RegressorMixin, _BaseNeuroTabularEstimator):
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Return a finite one-dimensional array in original target units."""
-        values = self._predict_values(X)
+        with native_prediction_scope(self, NeuroTabularRegressor):
+            values = self._predict_values(X)
         if self.target_is_constant_:
             return np.full(len(values), self.target_mean_, dtype=np.float64)
         with np.errstate(over="ignore", invalid="ignore"):

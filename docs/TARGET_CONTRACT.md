@@ -1,8 +1,8 @@
 # Classification and regression target contract
 
-Version 1.0.0 retains the deliberate invalid-input hardening introduced in RC1. Earlier 0.3.1 code could
-accept fractional binary labels in fit/predict even though sklearn scoring
-rejected them. That inconsistent acceptance is not preserved.
+Fit, validation and scoring apply the same target rules. For classification,
+use discrete labels even if they are represented as floating-point values.
+For continuous targets, use the regressor.
 
 ## Classification
 

@@ -1,8 +1,7 @@
 # Persistence and upgrade policy
 
-Adopted for 1.0.0. This deliberately promises less than a portable model format.
-Load only trusted pickle/joblib artifacts: unpickling can execute code. No new
-serialization API or loader is introduced.
+The persistence contract covers the same software environment and source build.
+Load only trusted pickle/joblib artifacts. Unpickling can execute arbitrary code.
 
 | Boundary | Policy | Required evidence / recovery |
 | --- | --- | --- |
@@ -32,5 +31,4 @@ then adopt a specifically validated migration or refit intentionally. For a
 public issue, use a new synthetic reproducer, not a private model upload.
 
 Any future supported migration needs source/runtime-bound tests and documented
-failure/recovery semantics before its guarantee is expanded. No cross-version
-artifact guarantee is a prerequisite for 1.0 if its limits are explicit.
+failure/recovery semantics before its guarantee is expanded. Cross-version loading is not guaranteed.

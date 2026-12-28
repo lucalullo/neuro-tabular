@@ -2,7 +2,7 @@
 
 This is the single strategic reference for what NeuroTabular should become.
 The [README](../README.md) describes the available product;
-[AGENTS.md](../AGENTS.md) defines the working instructions for coding agents.
+[CONTRIBUTING.md](../CONTRIBUTING.md) provides development guidance.
 Roadmaps, checkpoints and experiments implement this vision without replacing it.
 
 ## Mission
@@ -90,7 +90,7 @@ without being promoted as product improvements.
 
 ## Principles for credible evidence
 
-1. Reuse the Scientific Atlas and original evidence before proposing an
+1. Review the original evidence before proposing an
    experiment. Distinguish measured results, hypotheses and interpretations.
 2. Establish source identity, aliases, license, lineage, statistical units,
    necessary groups, duplicates, feature availability and leakage controls
@@ -100,8 +100,7 @@ without being promoted as product improvements.
    A new public copy does not remove a source family's reserved role.
 4. Freeze the mathematical hypothesis, implementation, data roles, split hashes,
    seeds, metric definitions, comparisons, budgets and acceptance/regression/stop
-   rules before the corresponding results. Complete formal admission before fits,
-   including diagnostic training. This vision grants no admission by itself.
+   rules before the corresponding results.
 5. Qualify the actual integrated runner: data conversion, training, RNG behavior,
    scheduler, stopping, checkpoint restoration, persistence, interruption and
    recovery. Operator tests do not replace this qualification.
@@ -123,24 +122,11 @@ without being promoted as product improvements.
     knowledge; stop uninformative repetition. Research progress is measured in
     discoveries and demonstrated improvements, not document or experiment counts.
 
-Study-specific numerical thresholds and budgets remain in their frozen
-governance and protocols. This charter neither edits those records nor reopens
-historically frozen research, including D37/R38.
+## Reproducible evidence
 
-## Scientific Atlas and permanent knowledge
-
-The Scientific Atlas connects source and dataset characteristics to failure
-modes, hypotheses, neural mechanisms, experiments, predictive quality, costs and
-decisions. Every conclusion must lead back to the original evidence.
-
-Preserve protocols, executable research code, versions, configurations, seeds,
-permitted raw data, split identities, learning curves, measurements, anomalies,
-decisions, checksums and recoverable checkpoints. Use the established journal,
-archive and canonical indices; avoid parallel archives or duplicate mission
-documents. Keep private evidence outside public documentation and distributions.
-
-Checkpoints describe temporary state. The Atlas records scientific knowledge.
-Roadmaps set changing priorities. This document supplies the enduring mission.
+Keep protocols, versions, seeds, split definitions, resource limits and
+measurements together. Preserve failures and negative results. Respect data
+licenses, privacy and the original evaluation boundaries when reusing studies.
 
 ## From research to a stable product
 
@@ -156,7 +142,7 @@ Promotion requires:
   pandas behavior, scikit-learn integration, refit safety and persistence.
 - Measured platform and dependency compatibility, package integrity, and a
   maintainable implementation without unexpected operational requirements.
-- An explicit promotion decision and separate authorization for release actions.
+- A documented decision that states the scope of any claimed benefit.
 
 Conservative engineering improvements can advance the Product Track with exact
 valid-input equivalence and reliable complete-workload benefits. They are not
@@ -174,7 +160,5 @@ Operational priorities and architectural hypotheses may change with evidence.
 The mission remains an original neural tabular algorithm that learns better,
 faster and with less memory, while remaining reliable and simple to use.
 
-Do not silently replace that mission with the latest experiment. Surface a
-material conflict and record any explicit maintainer-approved strategic revision,
-preserving previous decisions. Future roadmaps should link here instead of
-reproducing or redefining the full mission.
+Use these principles to evaluate proposals. Document material changes in
+direction and preserve the evidence behind earlier decisions.

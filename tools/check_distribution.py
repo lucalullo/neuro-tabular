@@ -13,6 +13,8 @@ from pathlib import Path, PurePosixPath
 FORBIDDEN = {
     ".local",
     ".codex-context",
+    "agents.md",
+    "non caricare su github",
     ".p35-local",
     ".p36-local",
     ".p35-product",
@@ -55,7 +57,8 @@ TEXT_SUFFIXES = {
 
 def check_member(name, data, *, sdist=False):
     path = PurePosixPath(name.replace("\\", "/"))
-    parts = path.parts
+    parts = tuple(part.casefold() for part in path.parts)
+    suffix = path.suffix.casefold()
     if (
         path.is_absolute()
         or ".." in parts
@@ -70,11 +73,9 @@ def check_member(name, data, *, sdist=False):
         raise ValueError(f"Raw research member: {name}")
     if relative[:2] == ("docs", "research") or relative[:2] == ("tests", "fixtures"):
         raise ValueError(f"Internal archive/fixture member: {name}")
-    if path.suffix == ".json" and re.search(
-        r"(?i)provenance|receipt|validation", path.name
-    ):
+    if suffix == ".json" and re.search(r"(?i)provenance|receipt|validation", path.name):
         raise ValueError(f"Internal receipt member: {name}")
-    if path.suffix in {
+    if suffix in {
         ".pyc",
         ".pyo",
         ".pkl",
@@ -89,15 +90,15 @@ def check_member(name, data, *, sdist=False):
         allowed = (
             sdist
             and len(parts) == 4
-            and parts[1:3] == ("src", "neurotabular.egg-info")
-            and parts[-1] in SDIST_METADATA
+            and path.parts[1:3] == ("src", "neurotabular.egg-info")
+            and path.name in SDIST_METADATA
         )
         if not allowed:
             raise ValueError(f"Unexpected egg-info member: {name}")
-    if path.suffix in TEXT_SUFFIXES or path.name in {
-        "PKG-INFO",
-        "METADATA",
-        "SOURCES.txt",
+    if suffix in TEXT_SUFFIXES or path.name.casefold() in {
+        "pkg-info",
+        "metadata",
+        "sources.txt",
     }:
         if PERSONAL_PATH.search(data):
             raise ValueError(f"Personal filesystem path in distribution member: {name}")

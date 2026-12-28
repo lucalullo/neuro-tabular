@@ -14,6 +14,9 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_bool_dtype, is_object_dtype, is_string_dtype
 
+from . import _bounded_prediction
+from ._regression_memory import selected_mode
+
 MISSING_CATEGORY_ID = 0
 UNKNOWN_CATEGORY_ID = 1
 RARE_CATEGORY_ID = 2
@@ -219,7 +222,7 @@ class TabularPreprocessor:
         numeric_finished = perf_counter()
         categorical, category_frequency = self._transform_categorical(X)
         categorical_finished = perf_counter()
-        if self.use_category_frequency:
+        if self.use_category_frequency and category_frequency.shape[1]:
             numerical = np.concatenate((numerical, category_frequency), axis=1)
         result = ProcessedTable(
             numerical=np.ascontiguousarray(numerical, dtype=np.float32),
@@ -324,6 +327,17 @@ class TabularPreprocessor:
     def _transform_numeric(self, X: pd.DataFrame) -> np.ndarray:
         if not self.numeric_features_:
             return np.empty((len(X), 0), dtype=np.float32)
+        if (
+            selected_mode() == "bounded"
+            and type(self) is TabularPreprocessor
+            and not self.categorical_features_
+            and getattr(self._numeric_matrix, "__func__", None)
+            is TabularPreprocessor._numeric_matrix
+            and self._safe_float32 is TabularPreprocessor._safe_float32
+        ):
+            vectors = _bounded_prediction.native_columns(X, self.numeric_features_)
+            if vectors is not None:
+                return _bounded_prediction.transform(self, vectors)
         # _numeric_matrix returns a private copy, safe to reuse in place.
         values = self._numeric_matrix(X)
         missing = np.isnan(values)
@@ -347,12 +361,20 @@ class TabularPreprocessor:
                 np.divide(values, limit, out=values)
                 np.tanh(values, out=values)
                 np.multiply(values, limit, out=values)
-        if not np.isfinite(values).all():
+        # Reductions avoid materializing abs(values) and a second float32 matrix.
+        low = values.min(initial=0.0)
+        high = values.max(initial=0.0)
+        if not (np.isfinite(low) and np.isfinite(high)):
             raise ValueError("Numerical preprocessing produced non-finite values.")
-        scaled_float32 = self._safe_float32(values, "Numerical preprocessing")
-        result = np.empty((len(X), 2 * len(self.numeric_features_)), dtype=np.float32)
-        result[:, : len(self.numeric_features_)] = scaled_float32
-        result[:, len(self.numeric_features_) :] = missing
+        limit = float(np.finfo(np.float32).max)
+        if low < -limit or high > limit:
+            raise ValueError(
+                "Numerical preprocessing cannot be represented safely in float32."
+            )
+        width = len(self.numeric_features_)
+        result = np.empty((len(X), 2 * width), dtype=np.float32)
+        result[:, :width] = values
+        result[:, width:] = missing
         return result
 
     def _transform_categorical(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -466,7 +488,15 @@ class TabularPreprocessor:
 
     def _numeric_matrix(self, X: pd.DataFrame) -> np.ndarray:
         try:
-            numeric = X.loc[:, self.numeric_features_]
+            # A full, ordered selection needs no intermediate DataFrame.
+            # to_numpy(copy=True) below still owns the mutable working data.
+            names = self.numeric_features_
+            numeric = (
+                X
+                if type(X) is pd.DataFrame
+                and X.columns.equals(pd.Index(names, tupleize_cols=False))
+                else X.loc[:, names]
+            )
             # Already real numeric columns need no per-column conversion or
             # DataFrame reconstruction. Keep the ownership copy below, and the
             # original conversion/error path for other dtypes at prediction.

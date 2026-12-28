@@ -195,7 +195,11 @@ def train_model(
         forward_model = torch.compile(model, mode=compile_mode)
         profile["compile_setup_seconds"] = perf_counter() - compile_started
     optimizer = _make_optimizer(
-        model, lr, weight_decay, device, strategy=optimizer_strategy
+        model,
+        lr,
+        weight_decay,
+        device,
+        strategy=optimizer_strategy,
     )
     scheduler = _make_scheduler(optimizer, max_epochs, lr_strategy)
     criterion = task.criterion()
@@ -364,7 +368,11 @@ def predict_outputs(
                 categorical[start:stop].to(device, non_blocking=True),
             )
             outputs.append(task.transform(logits).cpu().numpy())
-    probabilities = np.concatenate(outputs, dtype=np.float64)
+    # Keep an owned array even when the CPU tensor already has float64 dtype.
+    if len(outputs) == 1:
+        probabilities = outputs[0].astype(np.float64, order="C", copy=True)
+    else:
+        probabilities = np.concatenate(outputs, dtype=np.float64)
     if not np.isfinite(probabilities).all():
         raise RuntimeError("The fitted model produced non-finite probabilities.")
     return (

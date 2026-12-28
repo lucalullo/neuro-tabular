@@ -2,7 +2,7 @@
 
 Security fixes prioritize the latest released stable line when practical.
 Older release lines may not receive fixes; no response-time SLA is promised.
-Version 1.0.0 stabilizes the documented API, not a security certification.
+Version numbers describe API compatibility. They do not certify security.
 
 ## Reporting a vulnerability
 

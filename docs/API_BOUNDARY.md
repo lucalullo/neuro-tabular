@@ -1,11 +1,14 @@
-# Stable and experimental API boundary for NeuroTabular 2.1.0
+# NeuroTabular API boundary
 
-FREEZE_SAFE defines the reviewed stable scope; EXPERIMENTAL and INTERNAL retain
-their explicit limits. Publication remains a separate maintainer decision.
-The reviewed 1.0.0 API boundary and subsequent target hardening are retained.
-The 2.1.0 regression patience transition, numerical correctness fixes and
-optional validation features are documented exceptions/additions; see the
-[release notes](../RELEASE_NOTES.md). Classifier defaults remain unchanged.
+For the 2.2.0 estimators and optional inspection and regression memory
+helpers, see the [API reference](API.md) and [usage guide](USAGE.md).
+
+## Scope in 2.2.0
+
+The estimators and documented methods below form the stable API. The optional
+`neurotabular.inspection` and `neurotabular.memory` modules are experimental.
+Their functions are imported explicitly. They do not change the default fit or
+prediction path. See the [API reference](API.md#optional-modules) for signatures.
 
 ## Export and method contract
 
@@ -13,13 +16,15 @@ optional validation features are documented exceptions/additions; see the
 | --- | --- | --- |
 | NeuroTabularClassifier | FREEZE_SAFE | DataFrame-only binary/multiclass; sklearn binary/multiclass single-output finite labels, sorted original labels, same self from fit; classifier/Pipeline/clone/persistence tests. |
 | NeuroTabularRegressor | FREEZE_SAFE | Separate single-output finite real target, original-unit float64 predictions; no predict_proba/class_weight parameter. |
-| __version__ | FREEZE_SAFE | Version string matches package metadata; unpublished same-version builds require source identity. |
-| fit(X,y,sample_weight=None,eval_set=None,*,groups=None,eval_sample_weight=None) | FREEZE_SAFE (existing contract); documented 2.1.0 optional additions | Positional 1-D y/weights; task target validation shared with eval_set/score; nonnegative finite weights with positive total, zero rows excluded; train-only preprocessing; new eval target classes rejected; transactional committed state. groups requires internal CV; eval_sample_weight requires explicit eval_set and cv=None. |
+| __version__ | FREEZE_SAFE | Version string matches package metadata. |
+| fit(X,y,sample_weight=None,eval_set=None) | FREEZE_SAFE | Positional 1-D y/weights; task target validation shared with eval_set/score; nonnegative finite weights with positive total, zero rows excluded; train-only preprocessing; new eval target classes rejected; transactional committed state. |
 | predict(X) | FREEZE_SAFE | Shape(n,), classifier original-label dtype/threshold0.5 or argmax; regression float64 original units/constant path; schema names aligned, row order preserved. |
 | predict_proba(X), classifier only | FREEZE_SAFE | float64(n,C), sorted classes_ columns, normalized finite probabilities; no calibration guarantee. |
 | score(X,y,sample_weight=None) | FREEZE_SAFE | Sklearn accuracy/R2 with existing weights, after the shared task target validation; signature unchanged. |
 | get_params(deep=True), set_params(**params), clone conventions | FREEZE_SAFE | U below; invalid names ValueError, clone unfitted. Exact repr pretty-print not frozen. |
 | get_metadata_routing, set_fit_request, set_score_request | EXPERIMENTAL | Installed sklearn behavior; no general routing or automatic external eval_set transformation. |
+| neurotabular.inspection.permutation_importance, explain | EXPERIMENTAL | Opt-in validation diagnostics. Feature effects depend on the input sample and reference. |
+| neurotabular.memory.predict_bounded | EXPERIMENTAL | CPU regression preprocessing workspace selection. Same prediction contract. |
 | Private modules/underscore methods/network/encoder/optimizer/tensors/sklearn implementation tags | INTERNAL | Importability is not a public stability promise. |
 | _fitted_neurotabular_version_, _warn_deprecated/_warnings | INTERNAL | Diagnostic fit provenance/dormant notice infrastructure; neither a loader nor migration guarantee. |
 | Examples and support helper | INTERNAL to estimator API | Maintained examples, not additional package exports. |
@@ -44,7 +49,7 @@ No names removed/renamed; no redundant knob established by current evidence.
 | `batch_size` | positive integer or auto | `'auto'` | Explicit training batch or current automatic resolution; heuristic not frozen | U | FREEZE_SAFE |
 | `max_epochs` | positive integer | `30` | Training epoch limit | U | FREEZE_SAFE |
 | `validation_fraction` | finite real (0,1) | `0.2` | Internal stratified classifier/random regression split; external eval_set bypasses split | U | FREEZE_SAFE |
-| `patience` | positive integer | `4` classifier / `8` regressor | Validation checks without min_delta improvement | U | FREEZE_SAFE |
+| `patience` | positive integer | `4` (classifier), `8` (regressor) | Validation checks without min_delta improvement | U | FREEZE_SAFE |
 | `min_delta` | finite nonnegative real | `0.0001` | Patience reset threshold; strict best checkpoint still restored | U | FREEZE_SAFE |
 | `eval_frequency` | positive integer | `1` | Validation interval, with existing first/final checks | U | FREEZE_SAFE |
 | `eval_metric` | classifier loss/accuracy/binary roc_auc; regressor loss/rmse/mae/r2 | `'loss'` | Existing task-specific metric direction/scale | U | FREEZE_SAFE |
@@ -58,9 +63,9 @@ No names removed/renamed; no redundant knob established by current evidence.
 | `device` | auto, cpu, cuda, cuda:N | `'auto'` | Selection/fallback interface; physical CUDA remains optional best effort | U | FREEZE_SAFE |
 | `random_state` | integer accepted by NumPy seed (0..2**32-1), excluding bool | `42` | Fixed-runtime split/initialization/shuffle and caller RNG restoration | U | FREEZE_SAFE |
 | `verbose` | 0 or 1 | `0` | Progress control; exact console text not frozen | U | FREEZE_SAFE |
-| `cv` | None or integer >= 2 | `None` | Optional internal K-fold diagnostics; one final network, K+1 training passes (doubled with refit) | U | Documented 2.1.0 optional feature; see [Internal CV](INTERNAL_CV.md) |
 
-Classifier has all 23 rows; regressor has 22, omitting class_weight. Numerical
+The classifier accepts all parameters in the table. The regressor omits
+`class_weight`. Numerical
 embedding's parameter/default scalar interface stays stable; non-scalar behavior
 is explicitly experimental. device selection interface is stable; actual CUDA
 hardware/portability remains outside validated support. Exact signatures are in
@@ -100,7 +105,6 @@ common lifetime/mutability/serialization rules apply to **each listed attribute*
 | `n_ignored_samples_` | int | both; L | M | S | FREEZE_SAFE | Excluded zero-weight primary rows |
 | `history_` | list of dict | both; L | M | S | FREEZE_SAFE documented fields | Validation checkpoint metrics only; unspecified new keys not frozen |
 | `full_data_refit_` | bool | both; L | M | S | FREEZE_SAFE | Whether final fresh refit occurred |
-| `cv_results_` | dict | both, after successful fit with internal CV; L | M | S | Documented diagnostic report | Fold scores, split identity, counts and cost; not a tuning result or independent confirmation |
 | `preprocessing_time_` | float seconds | both; L | M | S | EXPERIMENTAL | Timing observation |
 | `training_time_` | float seconds | both; L | M | S | EXPERIMENTAL | Training/profile aggregate, not inclusive fit |
 | `validation_time_` | float seconds | both; L | M | S | EXPERIMENTAL | Timing observation |
@@ -124,25 +128,9 @@ CUDA failure -> error. Normal reorder/missing values/unseen feature levels quiet
 FutureWarning is adopted for future public notices; no feature currently deprecated.
 UserWarning/DeprecationWarning are policy categories, no new emitter/API.
 
-## Evidence and remaining limits
+## Validation and support
 
-The target repair closes the final-audit B1/B2 continuous/non-finite target
-defects through shared fit/eval_set/score validation. See
-[TARGET_CONTRACT.md](TARGET_CONTRACT.md). Focused/randomized checks, transactional
-refit, valid-input frozen equivalence, persistence, schema and sklearn workflow
-tests must pass on the exact release source; historical phase counts do not
-substitute for that run.
-
-No full sklearn check_estimator compliance is claimed. External CV splitters
-and scorers can validate y before the estimator; use ordinary inferred numeric
-arrays for object-backed numeric classification labels in those workflows.
-Routing, schema format, clocks/probe keys, allocation heuristics and optional
-scientific paths remain experimental.
-
-Historical RC1 and 1.0.0 exact-commit CI passed their seven-job matrices.
-These are historical results, not evidence for the 2.1.0 revision.
-The 17-job CI matrix for 2.1.0 must pass on its exact release commit. Fresh
-local native Windows CPU execution succeeded without security workarounds.
-Independent human pilots remain an outstanding soft risk; physical CUDA remains
-optional/PENDING. See
-[SUPPORT_SCOPE.md](policies/SUPPORT_SCOPE.md).
+[Target validation](TARGET_CONTRACT.md) applies to fitting, validation and
+scoring. Check feature alignment, sample weights and prediction units when
+migrating a pipeline. See [platform coverage](policies/SUPPORT_SCOPE.md)
+and [persistence limits](policies/PERSISTENCE_POLICY.md) before deployment.

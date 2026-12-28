@@ -1,6 +1,6 @@
 # Optional internal K-fold cross-validation
 
-NeuroTabular 2.1.0 provides optional internal K-fold diagnostics.
+NeuroTabular provides optional internal K-fold diagnostics.
 The default remains cv=None. CPU functional qualification covers binary
 classification, multiclass classification and regression on artificial
 fixtures; it does not establish better predictive accuracy or GPU scope.

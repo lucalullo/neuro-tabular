@@ -70,3 +70,10 @@ Non caricare su GitHub/
 /benchmark-work/
 /nt-imports/
 /benchmark-environment.json
+
+# Maintainer instructions, research archives and local release bundles
+AGENTS.md
+agents.md
+/docs/research/
+/release-bundle/
+/original-bundle/

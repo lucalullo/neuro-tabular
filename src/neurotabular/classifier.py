@@ -109,7 +109,6 @@ class NeuroTabularClassifier(ClassifierMixin, _BaseNeuroTabularEstimator):
     def _set_prior_bias(
         model: TabularNetwork, target: np.ndarray, weight: np.ndarray
     ) -> None:
-        positive_weight = float(weight[target == 1.0].sum())
         if model.output.out_features > 1:
             counts = np.bincount(
                 target.astype(np.int64),
@@ -127,6 +126,7 @@ class NeuroTabularClassifier(ClassifierMixin, _BaseNeuroTabularEstimator):
                     )
                 )
             return
+        positive_weight = float(weight[target == 1.0].sum())
         negative_weight = float(weight[target == 0.0].sum())
         if positive_weight > 0.0 and negative_weight > 0.0:
             model.set_output_bias(math.log(positive_weight / negative_weight))

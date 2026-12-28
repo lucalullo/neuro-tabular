@@ -1,6 +1,6 @@
 # Versioning and stabilization policy
 
-Adopted for 1.0.0. Semver is a practical change-classification rule, not proof
+Semantic versioning classifies changes. It does not establish
 that a platform/artifact has been tested. Published older identities remain immutable.
 
 | Change class | Rule |
@@ -23,52 +23,28 @@ deprecation discipline, documentation and evidence for the claims made. It is
 not blanket backward pickle portability or validation of untested platforms.
 API and serialized-artifact compatibility are separate policies.
 
-Each eventual release has matching package metadata/version module/CITATION,
+Each release has matching package metadata/version module/CITATION,
 changelog/release notes/docs, artifacts and immutable tag/commit. Official tags
-and published files must not move or be overwritten. Unpublished builds sharing
-a version require source/artifact hashes; do not replace any existing published version with a different build.
+and published files must not move or be overwritten. Use source and artifact
+hashes to identify the exact build for each version.
 
-Review README, API, USAGE, changelog and release notes for every release. Obtain
-exact integrated-source CI/platform evidence, inspect distributions, run Twine
-and fresh installs before a separately authorized publication. No P-phase
-completion automatically creates a version or releases software.
+## Release checks
 
+Review the [release notes](../../RELEASE_NOTES.md), API, examples and supported
+environments together. Check the exact source commit, package metadata,
+distribution contents and clean installations. Follow the [publication
+procedure](../PUBLICATION.md) to promote the same artifacts across indexes.
 
-## Maintainer decision for the 2.0 release line
+## Compatibility in 2.2.0
 
-On 24 October 2026 the maintainer explicitly selected `2.0.0` / `v2.0.0` as a
-major maturity/consolidation milestone. This choice is not evidence of an API
-break, a new predictive architecture or superior accuracy. Preserve the tested
-1.x contracts unless a deliberate reviewed migration is separately documented.
-Private validation builds may be hash-identified; no public rc/alpha/beta/dev
-release is planned for this consolidation. Publish only after mandatory gates
-and explicit maintainer authorization, with one exact final artifact identity.
+Python 3.11 is the minimum. The estimator interface and the regression stopping
+default from 2.1.0 are retained. The [optional modules](../API.md#optional-modules)
+have experimental status. Numerical corrections can change scores for extreme
+values. See the [support scope](SUPPORT_SCOPE.md).
 
-After 2.0 publication, ordinary releases require concrete validated predictive,
-performance, memory, stable-feature, compatibility or usability value. Do not
-release for every private experiment. Security, correctness, compatibility and
-critical regression fixes must not be delayed for release-frequency targets.
-Every release still needs tests, documentation and comparison with its baseline.
+## Regression default introduced in 2.1.0
 
-Recommend the current stable line; preserve older working versions, tags and
-assets for reproducibility. Never delete or yank history for cosmetic reasons.
-Any justified destructive cleanup or security yank needs its own explicit
-maintainer decision, affected-item inventory and non-destructive alternative.
-
-## Maintainer-directed 2.1.0 exception
-
-For 2.1.0, the maintainer explicitly selects the qualified regression default
-of eight early-stopping checks, with the existing maximum of 30 epochs.
-This intentionally changes the default behavior of new regression fits and
-refits; it is not described as an unchanged numerical or training contract.
-The existing four-check rule remains available with
-`NeuroTabularRegressor(patience=4)`.
-
-The maintainer accepts this specific default transition in 2.1.0 without an
-intervening warning release or a new per-fit FutureWarning. This is a scoped
-release decision, not an urgent security claim or a general waiver of the
-versioning and deprecation rules. Classifier defaults remain unchanged.
-The regression evidence is bounded to the qualified comparison; no universal
-accuracy or speed benefit is implied. Exact-commit CI and separate maintainer
-approval remain necessary before publication. See the release notes for the
-behavior change and migration.
+Regression uses eight validation checks for early stopping by default, up to
+30 epochs. Use `NeuroTabularRegressor(patience=4)` for the older stopping rule.
+The change applies to new fits and refits. It does not change classifier defaults.
+See the [changelog](../../CHANGELOG.md) for the historical migration.

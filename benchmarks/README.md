@@ -1,5 +1,16 @@
 # NeuroTabular benchmarks
 
+The results below describe earlier versions. They are not measurements of NeuroTabular 2.2.0.
+
+**Selected historical results for NeuroTabular 2.1.0 (default settings, median of three seeds)**
+
+| Dataset / metric | NeuroTabular | XGBoost | LightGBM | CatBoost | Evidence |
+|---|---:|---:|---:|---:|---|
+| Bank Marketing / NLL (lower is better) | **0.666704** | 0.784755 | 0.719467 | 0.717406 | [Paired NLL figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/intervals/default-binary-primary-paired-intervals.png) |
+| Climate / balanced accuracy (higher is better) | **77.67%** | 66.65% | 70.53% | 60.71% | [Balanced accuracy figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/default-binary-balanced_accuracy-training_total_cpu_s.png) |
+
+Bank Marketing's paired NLL intervals favor NeuroTabular against these three trees in all three default seeds (conditional, unadjusted intervals). Climate is a single held-out study: its balanced accuracy advantage is descriptive, without an independent-study interval; CatBoost has lower NLL there. Neither observation establishes general classification superiority or an improvement over the previous release. See [coverage and follow-up](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#scope-and-coverage) and [when to choose NeuroTabular](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/WHEN_TO_CHOOSE.md).
+
 **Competitive evidence: NeuroTabular 2.1.0, six-family CPU pilot.**
 
 NeuroTabular 2.0.0 is included only as a version-to-version reference; it is excluded from the external-method descriptive overview and retained in the full scorecard and upgrade comparisons.

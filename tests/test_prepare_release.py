@@ -38,7 +38,7 @@ def test_main_guard_requires_exact_ci():
 
 @pytest.mark.parametrize(
     "ref_type,ref_name,checkout",
-    [("tag", "v2.1.0", SHA), ("branch", "dev", SHA), ("branch", "main", "b" * 40)],
+    [("tag", "v2.2.0", SHA), ("branch", "dev", SHA), ("branch", "main", "b" * 40)],
 )
 def test_guard_rejects_wrong_checkout(ref_type, ref_name, checkout):
     with pytest.raises(ValueError, match="exact main commit"):
@@ -134,6 +134,76 @@ def test_reject_source_without_successful_testpypi_publication(change):
     else:
         jobs[1]["conclusion"] = "failure" if change == "failed" else "skipped"
     with pytest.raises(ValueError, match="publication must both succeed"):
+        prep.preparation_source(
+            "owner/repo", SHA, api=preparation_api(run, jobs, artifacts)
+        )
+
+
+def test_ci_branches_are_not_interchangeable():
+    required = release.expected_jobs()
+    assert len(required) == 16
+    assert "Python 3.11" in required and "Python 3.10" not in required
+    run = dict(
+        id=100,
+        head_sha=SHA,
+        head_branch="release/2.2.0",
+        event="push",
+        path=".github/workflows/tests.yml",
+        status="completed",
+        conclusion="success",
+        run_attempt=1,
+    )
+    jobs = [
+        dict(name=name, status="completed", conclusion="success") for name in required
+    ]
+
+    def api(path):
+        if "/jobs?" in path:
+            return {"total_count": len(jobs), "jobs": jobs}
+        return {"workflow_runs": [run]}
+
+    assert release.successful_ci("owner/repo", SHA, "2.2.0", api) == 100
+    with pytest.raises(ValueError):
+        prep.guard("owner/repo", SHA, "branch", "main", SHA, api)
+    run["head_branch"] = "main"
+    with pytest.raises(ValueError):
+        release.successful_ci("owner/repo", SHA, "2.2.0", api)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "AGENTS.md",
+        "docs/research/RESEARCH_MASTER.md",
+        "docs/research/RESEARCH_STATE.json",
+    ],
+)
+def test_private_sources_cannot_enter_manifest(tmp_path, name):
+    path = tmp_path / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"test")
+    (tmp_path / "SOURCE_MANIFEST.sha256").write_text(
+        f"{release.digest(b'test')}  {name}\n", encoding="utf8"
+    )
+    with pytest.raises(ValueError, match="Unsafe"):
+        release.manifest(tmp_path)
+
+
+@pytest.mark.parametrize("bad_attempt", [0, -1, True, "1"])
+def test_invalid_run_attempt(bad_attempt):
+    run, jobs, artifacts = preparation_fixture()
+    run["run_attempt"] = bad_attempt
+    with pytest.raises(ValueError, match="attempt"):
+        prep.preparation_source(
+            "owner/repo", SHA, api=preparation_api(run, jobs, artifacts)
+        )
+
+
+@pytest.mark.parametrize("artifact_id", [0, -1, True, "99"])
+def test_invalid_artifact_identity(artifact_id):
+    run, jobs, artifacts = preparation_fixture()
+    artifacts[0]["id"] = artifact_id
+    with pytest.raises(ValueError, match="artifact"):
         prep.preparation_source(
             "owner/repo", SHA, api=preparation_api(run, jobs, artifacts)
         )

@@ -1,4 +1,4 @@
-# NeuroTabular 2.1.0 API reference
+# NeuroTabular API reference
 
 The public API scope is defined in [API_BOUNDARY.md](API_BOUNDARY.md).
 
@@ -124,8 +124,7 @@ shared rare ID. Missing, unknown, and rare IDs are distinct.
 from the training target: N / (C × count_of_class), using positive-weight rows
 and unweighted class counts. They multiply any `sample_weight` passed to `fit`.
 Weights are normalized to mean one before float32 training. Class weights affect
-training only; validation uses internal sample weights or, for an explicit
-external validation set, `eval_sample_weight` if supplied (uniform weights otherwise).
+training only; validation uses internal sample weights or uniform external weights.
 
 ### Validation, device, and reproducibility
 
@@ -148,7 +147,7 @@ splitting, and batch order. `verbose` accepts `0` or `1`.
 ## `fit`
 
 ```python
-model.fit(X, y, sample_weight=None, eval_set=None, *, groups=None, eval_sample_weight=None)
+model.fit(X, y, sample_weight=None, eval_set=None, groups=None, eval_sample_weight=None)
 ```
 
 `X` must be a non-empty pandas DataFrame with unique column names. Classifier `y`
@@ -166,22 +165,9 @@ targets belong in `NeuroTabularRegressor`. See the
 with at least one positive value. Rows with zero weight are ignored completely:
 they cannot affect target classes, preprocessing statistics, vocabularies, or
 validation splitting. `eval_set` is either `None` or `(X_valid, y_valid)`.
-The optional keyword-only `eval_sample_weight` is supported with an explicit
-`eval_set` and `cv=None`. Validation weights must be finite, non-negative and
-contain at least one positive value. Zero-weight validation rows are removed
-before preprocessing and target checks. These weights affect the validation
-objective and checkpoint selection, not training class weights. Validation
-targets use the same classification type/finite-value checks before class
-membership is checked; an eval target may contain a single known class, subject
-to the selected metric.
-
-With `cv=K` (integer K >= 2), internal K-fold diagnostics use separate FIT, STOP
-and fold-validation roles. `groups` is an optional keyword-only argument for
-internal CV; supplying it with `cv=None` is rejected. Internal CV cannot be
-combined with an external `eval_set` or `eval_sample_weight`. It requires K+1
-training passes, or 2(K+1) with `full_data_refit=True`, and retains one final
-network. The diagnostic scores do not select a model recipe or guarantee higher
-accuracy. See [Internal CV](INTERNAL_CV.md).
+Use the keyword-only argument `eval_sample_weight` with `eval_set` and `cv=None`. Validation targets use the same
+classification type/finite-value checks before class membership is checked; an
+eval target may contain a single known class, subject to the selected metric.
 
 The method returns `self`. Fitting is transactional: if a re-fit fails, a
 previously fitted model remains usable. Caller Python, NumPy, and PyTorch CPU RNG
@@ -227,8 +213,6 @@ original target units, shape `(n_samples,)`.
   zero-weight row counts;
 - `history_`: one dictionary per validation check;
 - `full_data_refit_`: whether the optional refit actually ran;
-- `cv_results_`: diagnostic fold scores, counts, timing and split identity when
-  internal CV is enabled; see [Internal CV](INTERNAL_CV.md);
 - `preprocessing_time_`, `training_time_`, `validation_time_`, `fit_time_`;
 - `last_prediction_time_`: most recent end-to-end prediction duration;
 - `profile_`: nested preprocessing, transfer, training, validation, optimizer,
@@ -239,8 +223,7 @@ and workload; they are diagnostics, not service-level guarantees.
 
 ## Optional fitted schema diagnostic
 
-Version 1.0.0 includes `input_schema_` after a successful fit. This is not
-an attribute of the published v0.3.1 tag. It is a tuple of small dictionaries in
+After a successful fit, `input_schema_` is a tuple of small dictionaries in
 input-column order, with `name`, fit-time `dtype` (a string), and `kind`
 (`"numeric"` or `"categorical"`). Categorical entries additionally contain:
 
@@ -406,7 +389,7 @@ Missing provenance means unknown; loading does not invent the current version
 as the training version. Successful refit replaces the value, failed refit
 preserves it with the old model. A version string cannot distinguish unpublished
 builds sharing a version; keep source/environment hashes outside the artifact.
-Package `__version__` remains coherent with pyproject metadata and identifies this 2.1.0 source build.
+Package `__version__` remains coherent with pyproject metadata and identifies the installed build.
 
 ## Persistence compatibility scope
 
@@ -431,14 +414,12 @@ no new load/import/fit/predict warning is emitted. No automatic persistence
 version checker or migration engine is added.
 
 
-## Canonical maintenance and stable scope
+## Compatibility and support
 
-Current behavior above is unchanged. See [the policy index](policies/README.md),
-[1.0 API boundary](API_BOUNDARY.md) and [support scope](policies/SUPPORT_SCOPE.md).
-The reviewed boundary is the stable 1.0 public contract; experimental
-routing/schema/timing/optional mechanisms remain explicitly bounded outside that
-guarantee.
-
+See the [API boundary](API_BOUNDARY.md), [policy index](policies/README.md)
+and [support scope](policies/SUPPORT_SCOPE.md). The optional inspection and
+bounded regression functions are experimental. Use the ordinary estimator
+methods for the stable prediction interface.
 
 ## Optional validation weights
 
@@ -472,3 +453,11 @@ External sklearn CV still fits clones and multiplies training cost. Pipeline
 does not automatically transform `eval_set`. Group, duplicate and temporal
 independence remain explicit caller responsibilities. No automatic recipe
 selection, HPO, ensemble or calibration is introduced.
+
+## Optional modules
+
+- `neurotabular.inspection.permutation_importance(model, X, y, *, repeats=5, random_state=0, groups=None)` returns a DataFrame of global loss changes, sorted by decreasing mean.
+- `neurotabular.inspection.explain(model, X, *, baseline, label=None)` returns a dictionary with contributions, baseline, prediction, residual, grid_drift, intervals and label.
+- `neurotabular.memory.predict_bounded(model, X)` returns regression predictions in original units.
+
+These opt-in functions are experimental. See [examples and limitations](USAGE.md#model-inspection).

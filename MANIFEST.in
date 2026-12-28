@@ -1,5 +1,5 @@
 include .gitignore
-include AGENTS.md
+global-exclude AGENTS.md agents.md
 include CHANGELOG.md
 include CITATION.cff
 include CODE_OF_CONDUCT.md
@@ -7,12 +7,13 @@ include CONTRIBUTING.md
 include LEGAL.md
 include LICENSE
 include README.md
-include BENCHMARKS.md
 include RELEASE_NOTES.md
 include SECURITY.md
 include THIRD_PARTY_NOTICES.md
 recursive-include docs *.md
-recursive-include benchmarks *.py *.md *.json *.lock *.csv *.png *.svg
+recursive-include benchmarks *.py *.md *.json *.lock *.csv *.png
+recursive-exclude benchmarks/competitive/results *.png
+recursive-include benchmarks/competitive/results/intervals *.png
 recursive-include examples *.py
 recursive-include tests *.py
 include SOURCE_MANIFEST.sha256
@@ -29,3 +30,10 @@ prune docs/research
 prune tests/fixtures
 prune .local
 prune .codex-context
+
+include BENCHMARKS.md
+recursive-include docs/assets/branding *.png *.svg
+recursive-include benchmarks *.svg
+recursive-include benchmarks/competitive/results *.png
+prune release-bundle
+prune original-bundle

@@ -15,7 +15,13 @@ NeuroTabular uses PyTorch to train neural models for binary classification, mult
 
 ## Project status
 
-Version **2.1.0** changes the default regression stopping rule to eight validation checks, with at most 30 epochs, and improves extreme-value standardization and very small positive sample-weight handling. Classifier defaults are retained. Optional internal K-fold diagnostics and validation weights are available. No general classification gain is claimed. See the [release notes](https://github.com/lucalullo/neuro-tabular/blob/main/RELEASE_NOTES.md).
+NeuroTabular 2.2.0 runs locally with Python 3.11 or later.
+
+The standard estimators support binary classification, multiclass classification
+and regression. Optional diagnostics work with a fitted model. The regression
+memory helper uses the same estimator and preserves the default prediction API.
+
+NeuroTabular supports weighted fitting, weighted validation and optional internal K-fold diagnostics. Regression uses up to 30 epochs with a default patience of eight validation checks. See the [release notes](https://github.com/lucalullo/neuro-tabular/blob/main/RELEASE_NOTES.md).
 
 ## Install
 
@@ -23,7 +29,7 @@ Version **2.1.0** changes the default regression stopping rule to eight validati
 python -m pip install neurotabular
 ```
 
-Python 3.11-3.14 is the recommended installation range. For the exact supported combinations and CPU/CUDA scope, see the support scope. See the [installation and compatibility guidance](https://github.com/lucalullo/neuro-tabular/blob/main/docs/policies/SUPPORT_SCOPE.md).
+Requires Python 3.11 or later. CPU checks cover Linux and Windows on x86-64. Coverage varies by Python version. See the [installation and compatibility guidance](https://github.com/lucalullo/neuro-tabular/blob/main/docs/policies/SUPPORT_SCOPE.md).
 
 ## Quick start
 
@@ -44,35 +50,26 @@ The classifier also supports multiclass targets. For regression, use `NeuroTabul
 
 ## Highlights
 
+- [Regression with bounded work buffers](https://github.com/lucalullo/neuro-tabular/blob/main/docs/USAGE.md#regression-prediction-with-bounded-work-buffers) for large numerical CPU tables. The transformed matrix still grows with the input.
+- Optional [model inspection](https://github.com/lucalullo/neuro-tabular/blob/main/docs/USAGE.md#model-inspection) for global permutation importance and local feature contributions.
 - Binary and multiclass classification; single-output regression.
 - Automatic mixed-DataFrame preprocessing and missing-value handling.
 - scikit-learn-style estimators, cloning, pipelines and cross-validation.
 - Validation, early stopping, batching and checkpoint restoration.
 - Optional internal K-fold diagnostics (`cv=K`), with K+1 training passes (doubled for `full_data_refit=True`) and one final network.
 - Sample weights, optional balanced class weights and explicit validation weights (`cv=None`).
-- CPU, optional CUDA selection and pickle/joblib persistence.
-- Categorical inputs: at most 128 categorical columns (not 128 total columns); extended support is not included until its performance qualification succeeds. See [limitations](#limitations) and the [qualification roadmap](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#qualification-roadmap).
+- CPU execution and pickle/joblib persistence. CUDA selection is optional and outside the CPU validation scope.
+- Categorical inputs: at most 128 categorical columns (not 128 total columns). See [limitations](#limitations) and the [qualification roadmap](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#qualification-roadmap).
 
 ## Benchmarks
 
-| Scope | Evidence |
-|---|---|
-| Competitive evidence | Six-family CPU pilot, three seeds; default and four-candidate tuning kept separate. NeuroTabular 2.0.0 is a version reference only, not part of the external-method overview. |
-| Coverage | 181/288 final TEST endpoints measured (62.8%); 107 unavailable: 96 qualification exclusions, 6 cold replay stops and 5 measurement stops, all for RealMLP, TabM or FT-Transformer. |
-| RealMLP / TabM / FT-Transformer | 0/36, 0/36 and 1/36 measured, respectively. No predictive ranking for incomplete methods. |
-| Technical evidence | Only 2/36 dedicated inference A/A controls valid. [Measurement audit and follow-up](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/MEASUREMENT_SCOPE.md#inference-timing-control-audit). |
-| Reproduction | Frozen executable protocol; exact environment, source and wheel prerequisites apply. |
+When evaluating NeuroTabular 2.2.0, time model fitting, first prediction and repeated predictions separately. Check throughput and peak memory on batches typical of your workload. Account for optional model inspection and bounded regression prediction if you use them.
 
-The [benchmark overview](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md) links predictive quality, computational costs, complete figures, methodology, failures and numerical data. Default and tuned results, historical results and technical timing controls must be interpreted separately.
-
-**Selected measured advantages (default settings, median of three seeds)**
-
-| Dataset / metric | NeuroTabular | XGBoost | LightGBM | CatBoost | Evidence |
-|---|---:|---:|---:|---:|---|
-| Bank Marketing / NLL (lower is better) | **0.666704** | 0.784755 | 0.719467 | 0.717406 | [Paired NLL figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/intervals/default-binary-primary-paired-intervals.png) |
-| Climate / balanced accuracy (higher is better) | **77.67%** | 66.65% | 70.53% | 60.71% | [Balanced accuracy figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/default-binary-balanced_accuracy-training_total_cpu_s.png) |
-
-Bank Marketing's paired NLL intervals favor NeuroTabular against these three trees in all three default seeds (conditional, unadjusted intervals). Climate is a single held-out study: its balanced accuracy advantage is descriptive, without an independent-study interval; CatBoost has lower NLL there. Neither observation establishes general classification superiority or an improvement over the previous release. See [coverage and follow-up](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#scope-and-coverage) and [when to choose NeuroTabular](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/WHEN_TO_CHOOSE.md).
+The [benchmark overview](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md) collects historical studies, including
+[coverage and follow-up](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#scope-and-coverage), the [measurement audit and follow-up](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/MEASUREMENT_SCOPE.md#inference-timing-control-audit),
+the [paired NLL figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/intervals/default-binary-primary-paired-intervals.png) and the [balanced accuracy figure](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/results/default-binary-balanced_accuracy-training_total_cpu_s.png).
+The figures describe the versions and protocols identified in those studies.
+See [when to choose NeuroTabular](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/competitive/WHEN_TO_CHOOSE.md) for task-specific trade-offs.
 
 ## When to use it
 
@@ -87,7 +84,7 @@ Consider alternatives for multi-output learning, other neural architectures or a
 - Requires a pandas DataFrame; multilabel and multi-output learning are unsupported.
 - No universal accuracy, latency, throughput or RAM advantage is established.
 - Physical NVIDIA GPU validation and formal end-to-end no-network certification are incomplete.
-- At most 128 categorical columns; high cardinality may substantially increase memory. Extended support is not yet performance-qualified and is excluded from 2.1.0. See the [qualification roadmap](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#qualification-roadmap).
+- At most 128 categorical columns; high cardinality may substantially increase memory. Larger schemas fall outside the supported range. See the [qualification roadmap](https://github.com/lucalullo/neuro-tabular/blob/main/benchmarks/README.md#qualification-roadmap).
 - Concurrent `fit()` calls in one process are not guaranteed thread-safe.
 
 ## Documentation

@@ -72,6 +72,7 @@ def preparation_source(repo, sha, run_id="", api=release.github):
         "Source publication is not successful on this SHA",
     )
     attempt = run["run_attempt"]
+    release.require(type(attempt) is int and attempt >= 1, "Invalid source attempt")
     data = api(base + f"/attempts/{attempt}/jobs?per_page=100")
     jobs = data["jobs"]
     release.require(
@@ -91,7 +92,9 @@ def preparation_source(repo, sha, run_id="", api=release.github):
     matches = [a for a in data["artifacts"] if a["name"] == expected]
     release.require(
         len(matches) == 1
-        and not matches[0]["expired"]
+        and type(matches[0]["id"]) is int
+        and matches[0]["id"] > 0
+        and matches[0]["expired"] is False
         and matches[0]["workflow_run"]["head_sha"] == sha,
         "Missing, expired or unrelated TestPyPI preparation artifact",
     )

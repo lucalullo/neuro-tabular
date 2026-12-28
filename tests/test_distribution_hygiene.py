@@ -57,6 +57,9 @@ def test_public_distributions_reject_models_receipts_and_local_archives():
         "models/probe.pickle",
         "models/outputs.npz",
         "DELIVERY_RECEIPT.json",
+        "AGENTS.md",
+        "docs/Agents.MD",
+        "Non caricare su GitHub/note.md",
         "docs/research/RESEARCH_STATE.json",
         ".p42-product/README.md",
         ".p99-local/result.txt",
@@ -72,3 +75,19 @@ def test_rejects_private_workspace_text(private_root, sdist):
     prefix = "root/" if sdist else ""
     with pytest.raises(ValueError, match="Forbidden distribution member"):
         check_member(prefix + private_root + "/notes.md", b"private notes", sdist=sdist)
+
+
+@pytest.mark.parametrize(
+    ("name", "payload", "sdist"),
+    [
+        ("models/example.JOBLIB", b"", False),
+        ("root/DOCS/Research/notes.md", b"", True),
+        ("root/docs/PRIVATE_RECEIPT.JSON", b"{}", True),
+        ("root/docs/example.MD", b"C:" + b"\\Users\\someone\\example", True),
+        ("root/.P88-Local/note.md", b"", True),
+        ("root/SRC/NeuroTabular.EGG-INFO/PKG-INFO", b"Name: neurotabular", True),
+    ],
+)
+def test_portable_hygiene_handles_case_variants(name, payload, sdist):
+    with pytest.raises(ValueError):
+        check_member(name, payload, sdist=sdist)

@@ -1,6 +1,6 @@
 # Warning and error policy
 
-Adopted for the 1.0.0 stable API scope. Existing runtime behavior is retained.
+The following categories apply to the documented estimator API in 2.2.0.
 No current API is deprecated and no new runtime emitter is added.
 
 | Category | Use |

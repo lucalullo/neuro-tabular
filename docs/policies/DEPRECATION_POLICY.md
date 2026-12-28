@@ -1,7 +1,6 @@
 # Deprecation and behavior-change policy
 
-Adopted for the 1.0.0 stable scope. No current feature is deprecated and no
-removal or schedule is announced. Release/publication remains a separate action.
+No feature is deprecated in 2.2.0. No removal is scheduled.
 
 Documented public classes, constructor parameters, methods, output/schema/weight
 contracts and documented fitted observations are covered. Experimental public
@@ -39,6 +38,5 @@ change in a performance patch. Unchanged documented behavior remains the default
 for compatible fixes. See [versioning](VERSIONING_POLICY.md) and
 [warning categories](WARNING_POLICY.md).
 
-For the specific 2.1.0 regression default transition, see the documented
-[maintainer-directed exception](VERSIONING_POLICY.md#maintainer-directed-210-exception).
-The four-check stopping rule remains available explicitly; no parameter is removed.
+See the [regression stopping default](VERSIONING_POLICY.md#regression-default-introduced-in-210)
+for the 2.1.0 transition. Set `patience=4` to retain the earlier behavior.

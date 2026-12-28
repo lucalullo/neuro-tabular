@@ -1,6 +1,6 @@
 # Minimal reproducer and safe support report
 
-For NeuroTabular 1.0.0 support, no private dataset or saved-model upload is
+For NeuroTabular support, no private dataset or saved-model upload is
 required. Start with invented values and the smallest failing call.
 
 ## Runnable starting point

@@ -1,8 +1,7 @@
 # Canonical product policies
 
-These are the canonical maintenance policies for the NeuroTabular 1.0 stable
-public scope. Historical phase reports and roadmaps are evidence, not competing
-policies.
+These policies apply to NeuroTabular 2.2.0. Check each feature's stability
+classification and the platform support scope before relying on it.
 
 | Subject | Canonical location |
 | --- | --- |
@@ -14,6 +13,5 @@ policies.
 | Versioning | [VERSIONING_POLICY.md](VERSIONING_POLICY.md) |
 | Platform/dependency support matrix | [SUPPORT_SCOPE.md](SUPPORT_SCOPE.md) |
 
-Edit these canonical locations for future work. Historical evidence remains
-date-scoped. Public 0.3.1, 1.0.0rc1 and 1.0.0 identities are immutable. The
-1.0.0 stable commit passed its exact seven-job remote CI gate before publication.
+See the [release notes](../../RELEASE_NOTES.md) for version-specific changes
+and the [publication guide](../PUBLICATION.md) for distribution checks.

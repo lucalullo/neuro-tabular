@@ -32,17 +32,12 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def project_metadata(root=ROOT):
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib
-
-    return tomllib.loads((root / "pyproject.toml").read_text("utf8"))["project"]
-
-
 def version():
-    return project_metadata()["version"]
+    import tomllib
+
+    return tomllib.loads((ROOT / "pyproject.toml").read_text("utf8"))["project"][
+        "version"
+    ]
 
 
 def manifest(root=ROOT):
@@ -59,7 +54,11 @@ def manifest(root=ROOT):
             and "\\" not in name
             and ":" not in name
             and name not in entries
-            and not any(p in {".git", ".local", ".codex-context"} for p in path.parts)
+            and not any(
+                p.lower() in {".git", ".local", ".codex-context", "agents.md"}
+                for p in path.parts
+            )
+            and tuple(p.lower() for p in path.parts[:2]) != ("docs", "research")
             and (root / name).resolve().is_relative_to(root.resolve()),
             "Unsafe or duplicate source manifest path",
         )
@@ -100,7 +99,7 @@ def expected_jobs():
         "Build distributions",
         "PyTorch 2.0 compatibility",
         "macOS Python 3.14 (new platform evidence)",
-        *("Python " + p for p in ("3.10", "3.11", "3.12", "3.13", "3.14")),
+        *("Python " + p for p in ("3.11", "3.12", "3.13", "3.14")),
         *("Windows Python " + p for p in ("3.11", "3.12", "3.13", "3.14")),
         *(
             "Lowest binary dependencies Python " + p
@@ -111,6 +110,7 @@ def expected_jobs():
 
 def successful_ci(repo, sha, v, api=github, *, branch=None):
     branch = "release/" + v if branch is None else branch
+    require(branch in {"main", "release/" + v}, "Unexpected CI branch")
     query = urllib.parse.urlencode(
         {"head_sha": sha, "event": "push", "branch": branch, "per_page": 100}
     )
@@ -129,16 +129,19 @@ def successful_ci(repo, sha, v, api=github, *, branch=None):
                 f"/attempts/{run['run_attempt']}/jobs?per_page=100"
             )
             jobs = data["jobs"]
+            required = expected_jobs()
             if (
-                data["total_count"] == len(jobs) == 17
-                and {j["name"] for j in jobs} == expected_jobs()
+                data["total_count"] == len(jobs) == len(required)
+                and {j["name"] for j in jobs} == required
                 and all(
                     j["status"] == "completed" and j["conclusion"] == "success"
                     for j in jobs
                 )
             ):
                 return run["id"]
-    raise ValueError("No successful exact-commit 17-job stable branch CI")
+    raise ValueError(
+        "No successful exact-commit CI covering all required jobs on the requested branch"
+    )
 
 
 def source_run(repo, sha, v, run_id, api=github):
@@ -209,7 +212,9 @@ def normalized_requirement(value):
 
 
 def validate_metadata(data, v, root):
-    project = project_metadata(root)
+    import tomllib
+
+    project = tomllib.loads((root / "pyproject.toml").read_text("utf8"))["project"]
     meta = email.parser.BytesParser().parsebytes(data)
     require(
         meta["Name"] == project["name"] == "neurotabular"

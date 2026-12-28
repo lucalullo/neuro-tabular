@@ -3,8 +3,7 @@
 Thank you for considering a contribution. NeuroTabular has a stable public API
 and a separate research track. Focused issues, synthetic reproductions and
 measured changes are especially valuable. Read the
-[canonical vision](docs/NEUROTABULAR_VISION.md) and, for coding agents,
-[AGENTS.md](AGENTS.md). Participation is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+[canonical vision](docs/NEUROTABULAR_VISION.md) for the project's scientific principles. Participation is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 Report vulnerabilities through [SECURITY.md](SECURITY.md), not a public issue.
 
 ## Development setup
@@ -36,11 +35,6 @@ outputs, benchmark caches, or generated archives.
 Public estimator constructors must remain side-effect-free and cloneable.
 Training data must never influence validation preprocessing state. New runtime
 dependencies require a necessity, maintenance, license, and size review.
-
-## Release preparation
-
-Maintainers can use the manual Trusted Publishing workflows on `main`. See
-[Release publication](docs/PUBLICATION.md) for the verified TestPyPI-to-PyPI sequence.
 
 ## Original work
 

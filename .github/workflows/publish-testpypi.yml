@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: Require all 17 CI jobs on the exact main commit
+      - name: Require all 16 CI jobs on the exact main commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m tools.prepare_release guard

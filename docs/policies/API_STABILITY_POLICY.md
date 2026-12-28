@@ -1,13 +1,12 @@
 # API maintenance policy
 
-Adopted for the 1.0.0 public scope. The historical target hardening is retained.
-For 2.1.0, the documented regression patience transition, numerical correctness
-fixes and optional validation additions have their own scoped qualifications.
+NeuroTabular 2.2.0 retains the estimator interface and validation rules.
+The optional inspection and bounded regression helpers are experimental.
 The exact stable/experimental/internal boundary is [API_BOUNDARY](../API_BOUNDARY.md).
 
-The public surface is NeuroTabularClassifier, NeuroTabularRegressor and package
-__version__; documented constructor parameters, methods, outputs, error families
-and fitted observations have the scopes in API.md. Constructor storage/clone,
+The stable exports are `NeuroTabularClassifier`, `NeuroTabularRegressor` and
+`__version__`. Documented constructor parameters, methods, outputs, error families
+and fitted observations have the scopes in the [API reference](../API.md). Constructor storage/clone,
 DataFrame schema alignment, train-only preprocessing, positional target/weight
 alignment, class order, single-output shapes, transactional refit and caller
 CPU RNG restoration must remain tested. set_params changes pending next-fit
@@ -31,14 +30,6 @@ mandatory CUDA, a new backbone, SOTA or universal tree superiority. Experimental
 features remain available with explicit limits and notice discipline. Technical
 validation and public release decisions remain separate.
 
-No default/architecture/preprocessing/optimization change is authorized by this
-policy. Release/tag/publication decisions remain separate. Historical D37/R38
-research and its reserved data remain frozen; separately authorized prospective
-research requires its own governance, protocol and formal admission. The
-[canonical vision](../NEUROTABULAR_VISION.md) defines its direction without changing
-this stable product contract or admitting experiments by itself.
-
-The 2.0 release line retained the tested 1.x API/default contracts. Historical
-qualification counts do not replace exact-release local and CI receipts for
-2.1.0. Do not infer untested platforms or independent certification from a
-version number.
+The [project vision](../NEUROTABULAR_VISION.md) describes research goals.
+Only documented, supported behavior forms part of the compatibility contract.
+See [release notes](../../RELEASE_NOTES.md) for numerical corrections.
