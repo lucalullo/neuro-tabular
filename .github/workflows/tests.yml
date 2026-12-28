@@ -87,7 +87,13 @@ jobs:
       - run: >-
           python -m pip install "torch==2.0.1"
           --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -e ".[dev]"
+      # PyTorch 2.0 wheels use the NumPy 1.x ABI. Keep the constraint
+      # during dependency resolution, not just during the initial install.
+      - run: python -m pip install -e ".[dev]" "numpy<2" "torch==2.0.1"
+      - name: Verify the PyTorch 2.0 and NumPy bridge
+        run: |
+          python -m pip check
+          python -W error -c 'import numpy as np, torch; print("NumPy:", np.__version__, "PyTorch:", torch.__version__); assert np.__version__.split(".")[0] == "1"; assert torch.__version__.split("+")[0] == "2.0.1"; assert torch.version.cuda is None; x = np.arange(4, dtype=np.float32); np.testing.assert_array_equal(torch.from_numpy(x).numpy(), x)'
       - run: python -m pytest -W error
 
   macos-test:
