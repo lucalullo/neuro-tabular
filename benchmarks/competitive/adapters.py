@@ -136,8 +136,10 @@ class FeatureAdapter:
                         )
                     )
                 )
+                vocabulary = self.vocabulary_[column]
+                values = result[column]
                 result[column] = pd.Categorical(
-                    result[column], categories=self.vocabulary_[column]
+                    values.where(values.isin(vocabulary)), categories=vocabulary
                 )
             else:
                 result[column] = result[column].astype(object).map(category_token)

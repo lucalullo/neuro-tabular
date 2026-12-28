@@ -15,6 +15,14 @@
     "work_counters.py": "fdcc7ebcb7fc358aa4ba2b7b96f93a00f721f1a57abd400dd9c451698197f97d",
     "__init__.py": "99ca6939078c2b53a13647b932857d38e34727bf2fef10d84263bbd902f99f80"
   },
+  "compatibility_patches": {
+    "adapters.py": {
+      "recorded_sha256": "cd19cfde9823c66d4a0d3547bca5c6ca722f33c5264910e76f58dbf3388d295d",
+      "delivered_sha256": "0f59c0c6df215ead17b0938c617f3c3194b8b4353d7904507d62f3c530a6073e",
+      "scope": "Explicitly map values outside the TRAIN-only categorical vocabulary to missing before Categorical construction for XGBoost and LightGBM; preserves the previous encoding contract with newer pandas.",
+      "historical_results_recomputed": false
+    }
+  },
   "postprocessors": {
     "evidence_tables.py": {
       "prepared_sha256": "51b14c59ea174032b50133e989b1718f2255a7c1aa21f2c78f90f5064c30a5fc",
